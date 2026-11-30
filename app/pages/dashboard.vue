@@ -312,12 +312,13 @@ const getInitials = (name?: string) => {
 
 // Keyed by the raw action code the backend actually sends on `alert.type`
 // (AlertListSerializer's `type` is `source='action'` over Emergency.ALERT_TYPES:
-// robbery/health/fire/flood/violence/other) — not a display string.
+// robbery/health/fire/flood/accident/violence/other) — not a display string.
 const alertTypeConfig: Record<string, { label: string; pill: string; dot: string }> = {
   robbery: { label: 'Robbery Attack', pill: 'text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-500/10', dot: 'bg-red-500' },
   health: { label: 'Health Crisis', pill: 'text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-500/10', dot: 'bg-emerald-500' },
   fire: { label: 'Fire Outbreak', pill: 'text-orange-700 bg-orange-50 dark:text-orange-300 dark:bg-orange-500/10', dot: 'bg-orange-500' },
   flood: { label: 'Flood Alert', pill: 'text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/10', dot: 'bg-blue-500' },
+  accident: { label: 'Accident Alert', pill: 'text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/10', dot: 'bg-amber-500' },
   violence: { label: 'Violence Alert', pill: 'text-purple-700 bg-purple-50 dark:text-purple-300 dark:bg-purple-500/10', dot: 'bg-purple-500' },
   other: { label: 'Other', pill: 'text-yellow-700 bg-yellow-50 dark:text-yellow-300 dark:bg-yellow-500/10', dot: 'bg-yellow-500' },
 }

@@ -56,8 +56,10 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   // 1. Initialize our cookies right at the top of the plugin
   // These will work seamlessly on both Server (SSR) and Client (Browser)
-  const accessTokenCookie = useCookie<string | null>('accessToken', { default: () => null });
-  const refreshTokenCookie = useCookie<string | null>('refreshToken', { default: () => null });
+  // Same flags as stores/auth.ts: HTTPS only, never sent from other sites.
+  const tokenCookie = { default: () => null, secure: !import.meta.dev, sameSite: 'strict' as const };
+  const accessTokenCookie = useCookie<string | null>('accessToken', tokenCookie);
+  const refreshTokenCookie = useCookie<string | null>('refreshToken', tokenCookie);
   const lastActiveCookie = useCookie<string | null>('lastActive', { default: () => null });
 
   // Create Axios instance

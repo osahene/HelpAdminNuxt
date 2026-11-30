@@ -61,6 +61,7 @@ const ALERT_COLORS: Record<string, string> = {
   health: '#22c55e',
   fire: '#f97316',
   flood: '#3b82f6',
+  accident: '#f59e0b',
   violence: '#a855f7',
 }
 const DEFAULT_COLOR = '#6b7280'

@@ -20,6 +20,7 @@ const typeColors: Record<string, string> = {
   health:   '#10b981',
   fire:     '#f97316',
   flood:    '#3b82f6',
+  accident: '#f59e0b',
   violence: '#a855f7',
 }
 

@@ -57,31 +57,10 @@ export const useAuthStore = defineStore('auth', {
         const { $api } = useNuxtApp()
         const response = await $api.login(credentials)
         const payload = response?.data || response
-
-        if (payload?.token) {
-          this.token = payload.token
-          this.refresh = payload.refresh ?? null
-          this.user = payload.user ?? null
-
-          // The user profile is display-only (no credential material), so it
-          // lives in Pinia's in-memory state — fetchUser() re-populates it
-          // from `/trap_admin/me/` on every fresh load anyway (see below and
-          // middleware/auth.global.ts). The tokens themselves must NOT be
-          // duplicated into localStorage: cookies (below) are the single
-          // source of truth the axios plugin reads, and anything sitting in
-          // localStorage is readable by any injected script (XSS exposure).
-
-          // Store under the same cookie names the axios plugin reads to build
-          // the Authorization header (see plugins/axiosInstance.ts) — writing
-          // to a different cookie here left every request unauthenticated.
-          const maxAge = credentials.remember ? 60 * 60 * 24 * 7 : undefined
-          const accessTokenCookie = useCookie<string | null>('accessToken', { maxAge })
-          accessTokenCookie.value = this.token
-          if (this.refresh) {
-            const refreshTokenCookie = useCookie<string | null>('refreshToken', { maxAge })
-            refreshTokenCookie.value = this.refresh
-          }
-        }
+        // Password accepted, but a code was emailed: no session yet — the
+        // login page asks for it and calls verifyLoginCode().
+        if (payload?.code_required) return payload
+        this.storeSession(payload, !!credentials.remember)
         return payload
       } catch (error) {
         console.error('Login action authentication failure:', error)
@@ -89,6 +68,52 @@ export const useAuthStore = defineStore('auth', {
         throw error
       } finally {
         this.loading = false
+      }
+    },
+
+    // ── Sign-in step 2: the emailed code ───────────────────────────────────
+    async verifyLoginCode(data: { challenge: string; code: string; remember?: boolean }) {
+      this.loading = true
+      try {
+        const { $api } = useNuxtApp()
+        const response = await $api.loginCode({ challenge: data.challenge, code: data.code })
+        const payload = response?.data || response
+        this.storeSession(payload, !!data.remember)
+        return payload
+      } finally {
+        this.loading = false
+      }
+    },
+
+    storeSession(payload: any, remember: boolean) {
+      if (payload?.token) {
+        this.token = payload.token
+        this.refresh = payload.refresh ?? null
+        this.user = payload.user ?? null
+
+        // The user profile is display-only (no credential material), so it
+        // lives in Pinia's in-memory state — fetchUser() re-populates it
+        // from `/trap_admin/me/` on every fresh load anyway (see below and
+        // middleware/auth.global.ts). The tokens themselves must NOT be
+        // duplicated into localStorage: cookies (below) are the single
+        // source of truth the axios plugin reads, and anything sitting in
+        // localStorage is readable by any injected script (XSS exposure).
+
+        // Store under the same cookie names the axios plugin reads to build
+        // the Authorization header (see plugins/axiosInstance.ts) — writing
+        // to a different cookie here left every request unauthenticated.
+        // HTTPS only, and never sent on requests from other sites.
+        const options = {
+          maxAge: remember ? 60 * 60 * 24 * 7 : undefined,
+          secure: !import.meta.dev,
+          sameSite: 'strict' as const,
+        }
+        const accessTokenCookie = useCookie<string | null>('accessToken', options)
+        accessTokenCookie.value = this.token
+        if (this.refresh) {
+          const refreshTokenCookie = useCookie<string | null>('refreshToken', options)
+          refreshTokenCookie.value = this.refresh
+        }
       }
     },
 

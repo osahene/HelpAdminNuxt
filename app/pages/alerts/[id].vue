@@ -334,12 +334,13 @@ const getInitials = (name?: string) => {
 
 // Keyed by the raw action code the backend actually sends on `alert.type`
 // (AlertListSerializer's `type` is `source='action'` over Emergency.ALERT_TYPES:
-// robbery/health/fire/flood/violence/other) — not a display string.
+// robbery/health/fire/flood/accident/violence/other) — not a display string.
 const typeConfig: Record<string, { label: string; pill: string; dot: string; bg: string; color: string }> = {
   robbery: { label: 'Robbery Attack', pill: 'text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-500/10', dot: 'bg-red-500', bg: 'bg-red-100 dark:bg-red-500/15', color: 'text-red-600 dark:text-red-400' },
   health: { label: 'Health Crisis', pill: 'text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-500/10', dot: 'bg-emerald-500', bg: 'bg-emerald-100 dark:bg-emerald-500/15', color: 'text-emerald-600 dark:text-emerald-400' },
   fire: { label: 'Fire Outbreak', pill: 'text-orange-700 bg-orange-50 dark:text-orange-300 dark:bg-orange-500/10', dot: 'bg-orange-500', bg: 'bg-orange-100 dark:bg-orange-500/15', color: 'text-orange-600 dark:text-orange-400' },
   flood: { label: 'Flood Alert', pill: 'text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/10', dot: 'bg-blue-500', bg: 'bg-blue-100 dark:bg-blue-500/15', color: 'text-blue-600 dark:text-blue-400' },
+  accident: { label: 'Accident Alert', pill: 'text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/10', dot: 'bg-amber-500', bg: 'bg-amber-100 dark:bg-amber-500/15', color: 'text-amber-600 dark:text-amber-400' },
   violence: { label: 'Violence Alert', pill: 'text-purple-700 bg-purple-50 dark:text-purple-300 dark:bg-purple-500/10', dot: 'bg-purple-500', bg: 'bg-purple-100 dark:bg-purple-500/15', color: 'text-purple-600 dark:text-purple-400' },
   other: { label: 'Other', pill: 'text-yellow-700 bg-yellow-50 dark:text-yellow-300 dark:bg-yellow-500/10', dot: 'bg-yellow-500', bg: 'bg-yellow-100 dark:bg-yellow-500/15', color: 'text-yellow-600 dark:text-yellow-400' },
 }

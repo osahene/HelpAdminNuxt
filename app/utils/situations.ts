@@ -8,8 +8,8 @@ const ALIASES: Record<string, string> = {
   'health': 'health', 'health crisis': 'health',
   'fire': 'fire', 'fire outbreak': 'fire',
   'flood': 'flood', 'flood alert': 'flood',
+  'accident': 'accident', 'accident alert': 'accident',
   'violence': 'violence', 'violence alert': 'violence',
-  'accident': 'other', 'accident alert': 'other',
   'call': 'other', 'call emergency': 'other',
   'other': 'other',
 }
@@ -19,6 +19,7 @@ const SITUATIONS: Record<string, { label: string; pill: string }> = {
   health:   { label: 'Health Crisis',  pill: 'text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-500/10' },
   fire:     { label: 'Fire Outbreak',  pill: 'text-orange-700 bg-orange-50 dark:text-orange-300 dark:bg-orange-500/10' },
   flood:    { label: 'Flood Alert',    pill: 'text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/10' },
+  accident: { label: 'Accident Alert', pill: 'text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/10' },
   violence: { label: 'Violence Alert', pill: 'text-purple-700 bg-purple-50 dark:text-purple-300 dark:bg-purple-500/10' },
   other:    { label: 'Call Emergency', pill: 'text-slate-700 bg-slate-100 dark:text-slate-300 dark:bg-slate-700' },
 }

@@ -8,6 +8,9 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   const apiService = {
     login: (data: any) => $axios.post("/trap_admin/login/", data),
+    // Sign-in step 2: the 6-digit code emailed after the password.
+    loginCode: (data: { challenge: string; code: string }) =>
+      $axios.post("/trap_admin/login/verify-code/", data),
     logout: (data: any) => $axios.post("/trap_admin/logout/", data),
     // No self sign-up: the super admin adds staff (Team page) and they set
     // their password from the emailed invitation.

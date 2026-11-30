@@ -60,6 +60,7 @@
           <option value="health">Health Crisis</option>
           <option value="fire">Fire Outbreak</option>
           <option value="flood">Flood Alert</option>
+          <option value="accident">Accident Alert</option>
           <option value="violence">Violence</option>
         </select>
 
@@ -248,6 +249,7 @@ const alertTypes = [
   { value: 'health', label: 'Health Crisis', dot: 'bg-emerald-500', activePill: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400', count: null },
   { value: 'fire', label: 'Fire Outbreak', dot: 'bg-orange-500', activePill: 'bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400', count: null },
   { value: 'flood', label: 'Flood Alert', dot: 'bg-blue-500', activePill: 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400', count: null },
+  { value: 'accident', label: 'Accident Alert', dot: 'bg-amber-500', activePill: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400', count: null },
   { value: 'violence', label: 'Violence Alert', dot: 'bg-purple-500', activePill: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-400', count: null },
   { value: 'emergency', label: 'Call Emergency', dot: 'bg-purple-500', activePill: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-400', count: null },
 ]
@@ -286,6 +288,7 @@ const typeConfig: Record<string, { pill: string; dot: string }> = {
   health:   { pill: 'text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-500/10', dot: 'bg-emerald-500' },
   fire:     { pill: 'text-orange-700 bg-orange-50 dark:text-orange-300 dark:bg-orange-500/10', dot: 'bg-orange-500' },
   flood:    { pill: 'text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/10', dot: 'bg-blue-500' },
+  accident: { pill: 'text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/10', dot: 'bg-amber-500' },
   violence: { pill: 'text-purple-700 bg-purple-50 dark:text-purple-300 dark:bg-purple-500/10', dot: 'bg-purple-500' },
 }
 const typeBadgeClass = (type: string) =>

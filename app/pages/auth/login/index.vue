@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="mb-7">
-      <h1 class="text-xl font-bold text-white">Welcome back</h1>
-      <p class="text-sm text-slate-400 mt-1">Sign in to your admin account</p>
+      <h1 class="text-xl font-bold text-white">{{ challenge ? 'Check your email' : 'Welcome back' }}</h1>
+      <p class="text-sm text-slate-400 mt-1">{{ challenge ? codeMessage : 'Sign in to your admin account' }}</p>
     </div>
 
     <!-- Error -->
@@ -11,7 +11,29 @@
       {{ error }}
     </div>
 
-    <form @submit.prevent="handleLogin" class="space-y-4">
+    <!-- Step 2: the code emailed after the password -->
+    <form v-if="challenge" @submit.prevent="handleCode" class="space-y-4">
+      <div>
+        <label class="auth-label">6-digit code</label>
+        <input
+          v-model="code"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          required
+          placeholder="123456"
+          class="auth-input text-center tracking-[0.5em] text-lg"
+        />
+      </div>
+      <button type="submit" class="auth-btn mt-2" :disabled="loading || code.length !== 6">
+        {{ loading ? 'Checking…' : 'Sign In' }}
+      </button>
+      <button type="button" @click="startOver" class="w-full text-sm text-slate-400 hover:text-white transition-colors">
+        ← Use a different account
+      </button>
+    </form>
+
+    <form v-else @submit.prevent="handleLogin" class="space-y-4">
       <!-- Email -->
       <div>
         <label class="auth-label">Email Address</label>
@@ -116,15 +138,55 @@ const showPassword = ref(false)
 const loading = ref(false)
 const error = ref('')
 
+// Sign-in is two steps: password, then a code emailed to the staff member
+// (backend AdminLoginView / AdminLoginCodeView) — a stolen password alone
+// never opens the portal.
+const challenge = ref('')
+const codeMessage = ref('')
+const code = ref('')
+
+const goToApp = () => {
+  // Back to the page they asked for, or their own first page.
+  const redirect = useRoute().query.redirect as string
+  navigateTo(redirect || authStore.homePath)
+}
+
+const handleCode = async () => {
+  loading.value = true
+  error.value = ''
+  try {
+    await authStore.verifyLoginCode({ challenge: challenge.value, code: code.value, remember: form.remember })
+    goToApp()
+  } catch (err: any) {
+    const data = err?.response?.data
+    error.value = (Array.isArray(data?.error) ? data.error[0] : data?.error) || 'Could not check the code.'
+    code.value = ''
+  } finally {
+    loading.value = false
+  }
+}
+
+const startOver = () => {
+  challenge.value = ''
+  code.value = ''
+  error.value = ''
+}
+
 const handleLogin = async () => {
   loading.value = true
   error.value = ''
   try {
-    await authStore.login({
+    const result = await authStore.login({
       email: form.email,
       password: form.password,
       remember: form.remember,
     })
+    if (result?.code_required) {
+      challenge.value = result.challenge
+      codeMessage.value = result.message || 'We emailed you a 6-digit code.'
+      form.password = ''
+      return
+    }
     // Back to the page they asked for, or their own first page — an
     // administrator's work starts somewhere else than an analyst's. The
     // route guard turns anything outside their role into the same.

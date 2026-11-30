@@ -334,6 +334,7 @@ const alertTypeBadge = (t: string) => {
     health: 'text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-500/10',
     fire: 'text-orange-700 bg-orange-50',
     flood: 'text-blue-700 bg-blue-50',
+    accident: 'text-amber-700 bg-amber-50',
     violence: 'text-purple-700 bg-purple-50',
   }
   return `inline-flex px-2 py-0.5 text-xs font-semibold rounded-full capitalize ${map[t] ?? 'text-slate-600 bg-slate-100'}`

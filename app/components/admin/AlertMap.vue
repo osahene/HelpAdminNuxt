@@ -115,14 +115,22 @@ const updateMarkers = () => {
       marker.addListener('click', () => {
         emit('marker-click', alert)
 
-        const contentString = `
-          <div style="color: black;">
-            <b>${alert.type.toUpperCase()}</b><br>
-            User: ${alert.user?.name || 'Unknown'}<br>
-            <a href="/alerts/${alert.id}" target="_blank">View Details</a>
-          </div>
-        `
-        infoWindow?.setContent(contentString)
+        // Built from DOM nodes with textContent, never an HTML string: the
+        // user's name is whatever they typed at sign-up, and as HTML a name
+        // like <img onerror=…> would run as script inside the admin portal.
+        const content = document.createElement('div')
+        content.style.color = 'black'
+        const type = document.createElement('b')
+        type.textContent = String(alert.type || '').toUpperCase()
+        const who = document.createElement('div')
+        who.textContent = `User: ${alert.user?.name || 'Unknown'}`
+        const link = document.createElement('a')
+        link.href = `/alerts/${encodeURIComponent(String(alert.id))}`
+        link.target = '_blank'
+        link.rel = 'noopener'
+        link.textContent = 'View Details'
+        content.append(type, who, link)
+        infoWindow?.setContent(content)
         infoWindow?.open({
           anchor: marker,
           map,
@@ -158,6 +166,7 @@ const getAlertColor = (type: string): string => {
     health: '#22c55e',
     fire: '#f97316',
     flood: '#3b82f6',
+    accident: '#f59e0b',
     violence: '#a855f7'
   }
   return colors[type] || '#6b7280'
