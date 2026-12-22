@@ -38,6 +38,16 @@ export default defineNuxtPlugin((nuxtApp) => {
     usersIdAlerts: (id: string) => $axios.get(`/trap_admin/users/${id}/alerts/`),
     usersIdRemindContacts: (id: string) => $axios.post(`/trap_admin/users/${id}/remind-contacts/`),
     usersIdStatus: (id: string, action: string) => $axios.patch(`/trap_admin/users/${id}/status/`, { action }),
+    // Plans (EmergencySystem/account/plans.py)
+    usersIdPlan: (id: string, isPioneer: boolean) => $axios.patch(`/trap_admin/users/${id}/plan/`, { is_pioneer: isPioneer }),
+    subscriptions: (data: any) => $axios.get("/trap_admin/subscriptions/", data),
+    subscriptionsId: (id: string) => $axios.get(`/trap_admin/subscriptions/${id}/`),
+    subscriptionsIdCheck: (id: string) => $axios.post(`/trap_admin/subscriptions/${id}/check/`),
+    // {reason, amount_ghs?, remove_pro?} — super admin only.
+    subscriptionsIdRefund: (id: string, data: any) => $axios.post(`/trap_admin/subscriptions/${id}/refund/`, data),
+    discountCodes: (data: any) => $axios.get("/trap_admin/discount-codes/", data),
+    discountCodesCreate: (data: any) => $axios.post("/trap_admin/discount-codes/", data),
+    discountCodesUpdate: (id: number, data: any) => $axios.patch(`/trap_admin/discount-codes/${id}/`, data),
     contacts: (data: any) => $axios.get("/trap_admin/contacts/", data),
     contactsId: (id: string) => $axios.get(`/trap_admin/contacts/${id}/`),
     contactNotifications: (id: string) => $axios.get(`/trap_admin/contacts/${id}/notifications/`),

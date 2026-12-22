@@ -114,6 +114,17 @@ export const useUsersStore = defineStore('users', {
     // action is one of 'deactivate' | 'reactivate' | 'delete' | 'cancel_deletion'.
     // "delete" schedules a purge DELETION_GRACE_DAYS out — it never deletes
     // on the spot — see main_admin.views.UserStatusView.
+    // Pioneer: everything in Pro, for good, without paying.
+    async setPioneer(userId: string, isPioneer: boolean) {
+      const { $api } = useNuxtApp()
+      const response = await $api.usersIdPlan(userId, isPioneer)
+      const payload = response?.data || response
+      if (this.selectedUser && this.selectedUser.id === userId) {
+        this.selectedUser = payload
+      }
+      return payload
+    },
+
     async setUserStatus(userId: string, action: string) {
       try {
         const { $api } = useNuxtApp()

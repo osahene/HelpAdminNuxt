@@ -8,7 +8,7 @@
 import type * as HeroIcons from '@heroicons/vue/24/outline'
 
 export type Section =
-  | 'dashboard' | 'alerts' | 'users' | 'contacts' | 'messages'
+  | 'dashboard' | 'alerts' | 'users' | 'contacts' | 'messages' | 'subscriptions'
   | 'analytics' | 'reports' | 'tutorials' | 'system_errors' | 'settings' | 'team'
 
 export interface PortalPage {
@@ -25,6 +25,7 @@ export const PORTAL_PAGES: PortalPage[] = [
   { section: 'users', to: '/users', label: 'Users', icon: 'UsersIcon', group: 'Main Menu' },
   { section: 'contacts', to: '/contacts', label: 'Contacts', icon: 'PhoneIcon', group: 'Main Menu' },
   { section: 'messages', to: '/marketing', label: 'Messages', icon: 'ChatBubbleLeftRightIcon', group: 'Main Menu' },
+  { section: 'subscriptions', to: '/subscriptions', label: 'Subscriptions', icon: 'CreditCardIcon', group: 'Main Menu' },
   { section: 'analytics', to: '/analytics', label: 'Analytics', icon: 'ChartBarIcon', group: 'Insights' },
   { section: 'reports', to: '/reports', label: 'Reports', icon: 'DocumentTextIcon', group: 'Insights' },
   { section: 'tutorials', to: '/tutorials', label: 'Video Tutorials', icon: 'PlayCircleIcon', group: 'Insights' },

@@ -16,7 +16,7 @@
     </div>
 
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm ring-1 ring-slate-200/60 dark:ring-slate-700/60 p-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
         <div class="relative sm:col-span-2">
           <MagnifyingGlassIcon class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
           <input
@@ -44,6 +44,15 @@
           <option value="active">Active</option>
           <option value="deactivated">Deactivated</option>
           <option value="pending_deletion">Pending Deletion</option>
+        </select>
+        <select
+          v-model="filters.plan"
+          class="py-2 px-3 text-sm bg-slate-50 dark:bg-slate-700/60 border border-slate-200/80 dark:border-slate-600/60 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-400"
+        >
+          <option value="">All Plans</option>
+          <option value="free">Free</option>
+          <option value="pro">Pro</option>
+          <option value="pioneer">Pioneer</option>
         </select>
         <select
           v-model="filters.registrationStatus"
@@ -98,15 +107,19 @@
           <div class="flex items-center gap-2">
             <div class="flex gap-0.5">
               <span 
-                v-for="i in 5" 
+                v-for="i in contactLimit(row)" 
                 :key="i" 
                 :class="['h-1.5 w-3 rounded-full', i <= (row.approved_contact_count ?? row.approvedContactCount ?? 0) ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-600']"
               ></span>
             </div>
-            <span :class="['text-xs font-mono font-medium', coverageColor(row.approved_contact_count ?? row.approvedContactCount ?? 0)]">
-              {{ row.approved_contact_count ?? row.approvedContactCount ?? 0 }}/5
+            <span :class="['text-xs font-mono font-medium', coverageColor(row.approved_contact_count ?? row.approvedContactCount ?? 0, contactLimit(row))]">
+              {{ row.approved_contact_count ?? row.approvedContactCount ?? 0 }}/{{ contactLimit(row) }}
             </span>
           </div>
+        </template>
+
+        <template #cell-plan="{ row }">
+          <PlanBadge :plan="row.plan" />
         </template>
 
         <template #cell-registration_status="{ row }">
@@ -128,7 +141,7 @@
         <template #cell-actions="{ row }">
           <div class="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
             <button
-              v-if="(row.approved_contact_count ?? row.approvedContactCount ?? 0) < 5"
+              v-if="(row.approved_contact_count ?? row.approvedContactCount ?? 0) < contactLimit(row)"
               @click.stop="sendReminder(row.id)"
               class="text-xs font-medium text-amber-600 hover:text-amber-700 dark:text-amber-400 px-2 py-1 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-colors"
             >
@@ -179,6 +192,7 @@ import {
   ChevronRightIcon 
 } from '@heroicons/vue/24/outline'
 import DataTable from '~/components/admin/DataTable.vue'
+import PlanBadge from '~/components/admin/PlanBadge.vue'
 import { useUsersStore } from '~/stores/users'
 
 definePageMeta({ layout: 'admin' })
@@ -193,7 +207,11 @@ const filters = reactive({
   coverageStatus: '',
   accountStatus: '',
   registrationStatus: '',
+  plan: '',
 })
+
+// Free 2 contacts, Pro/Pioneer 5 (EmergencySystem/account/plans.py).
+const contactLimit = (row: any) => (row.plan === 'free' ? 2 : 5)
 
 // The 3 sign-up steps (EmergencySystem/account/enrollment.py):
 // details -> phone OTP -> fingerprint (app) / passkey (web).
@@ -234,6 +252,7 @@ const accountStatusBadge = (row: any) => {
 const columns = [
   { key: 'name', label: 'User' },
   { key: 'phone', label: 'Phone' },
+  { key: 'plan', label: 'Plan' },
   { key: 'contactCount', label: 'Contact Coverage' },
   { key: 'alert_count', label: 'Alerts', format: (v: number) => v ?? '0' },
   { key: 'registration_status', label: 'Registration' },
@@ -253,9 +272,9 @@ const getInitials = (name?: string) => {
   return parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2).toUpperCase()
 }
 
-const coverageColor = (count: number) => {
-  if (count >= 5) return 'text-emerald-600 dark:text-emerald-400'
-  if (count >= 3) return 'text-amber-600 dark:text-amber-400'
+const coverageColor = (count: number, limit = 5) => {
+  if (count >= limit) return 'text-emerald-600 dark:text-emerald-400'
+  if (count >= 1) return 'text-amber-600 dark:text-amber-400'
   return 'text-red-500 dark:text-red-400'
 }
 
@@ -267,6 +286,7 @@ const loadUsers = async () => {
     coverage_status: filters.coverageStatus || undefined,
     account_status: filters.accountStatus || undefined,
     registration_status: filters.registrationStatus || undefined,
+    plan: filters.plan || undefined,
   }
   await usersStore.fetchUsers(apiParams)
 }

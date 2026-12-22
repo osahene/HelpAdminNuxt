@@ -18,6 +18,7 @@
           <div class="flex items-center gap-2">
             <h1 class="text-xl font-bold text-slate-900 dark:text-white">{{ user?.name || user?.full_name }}</h1>
             <span :class="accountStatusBadge">{{ accountStatusLabel }}</span>
+            <PlanBadge :plan="user?.plan" />
           </div>
           <p class="text-xs text-slate-400 mt-0.5">User profile</p>
         </div>
@@ -117,7 +118,7 @@
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-400">Contact Coverage</h3>
           <button
-            v-if="approvedContactsCount < 5"
+            v-if="approvedContactsCount < contactLimit"
             @click="sendContactReminder"
             class="text-xs font-medium text-sky-600 hover:text-sky-700 dark:text-sky-400 flex items-center gap-1"
           >
@@ -126,18 +127,71 @@
         </div>
         <div class="flex items-end gap-3 mb-4">
           <span :class="['text-4xl font-bold font-mono leading-none', coverageColor]">{{ approvedContactsCount }}</span>
-          <span class="text-lg text-slate-400 mb-0.5">/ 5</span>
+          <span class="text-lg text-slate-400 mb-0.5">/ {{ contactLimit }}</span>
         </div>
         <div class="flex gap-2 mb-3">
           <div
-            v-for="i in 5"
+            v-for="i in contactLimit"
             :key="i"
             :class="['flex-1 h-2 rounded-full transition-all', i <= approvedContactsCount ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700']"
           ></div>
         </div>
         <p class="text-xs text-slate-500 dark:text-slate-400">
-          {{ approvedContactsCount === 5 ? 'Fully covered ✓' : `${5 - approvedContactsCount} more contact${5 - approvedContactsCount !== 1 ? 's' : ''} needed` }}
+          {{ approvedContactsCount >= contactLimit ? 'Fully covered ✓' : `${contactLimit - approvedContactsCount} more contact${contactLimit - approvedContactsCount !== 1 ? 's' : ''} needed` }}
         </p>
+      </div>
+    </div>
+
+    <!-- Plan: Free / Pro / Pioneer (EmergencySystem/account/plans.py) -->
+    <div class="bg-white dark:bg-slate-800 rounded-2xl ring-1 ring-slate-200/60 dark:ring-slate-700/60 shadow-sm p-6">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">Plan</h3>
+          <div class="flex items-center gap-2">
+            <PlanBadge :plan="user?.plan" />
+            <span v-if="user?.plan === 'pro'" class="text-sm text-slate-600 dark:text-slate-300">
+              until {{ formatDate(user?.pro_until) }}
+            </span>
+          </div>
+          <p v-if="user?.plan === 'free'" class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            Free tries left: {{ user?.free_journeys_left ?? 0 }} journey(s), {{ user?.free_checkin_days_left ?? 0 }} check-in day(s).
+          </p>
+          <p v-if="user?.is_pioneer && user?.pro_until" class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            Also paid Pro until {{ formatDate(user?.pro_until) }}.
+          </p>
+        </div>
+        <label class="flex items-center gap-3 cursor-pointer select-none">
+          <span class="text-sm text-slate-700 dark:text-slate-200">
+            <span class="font-medium">Pioneer</span>
+            <span class="block text-xs text-slate-400">Everything in Pro, for good, free</span>
+          </span>
+          <input
+            type="checkbox"
+            class="h-5 w-5 accent-violet-600"
+            :checked="!!user?.is_pioneer"
+            :disabled="planUpdating"
+            @change="togglePioneer(($event.target as HTMLInputElement).checked)"
+          />
+        </label>
+      </div>
+
+      <div v-if="user?.subscriptions?.length" class="mt-5 border-t border-slate-100 dark:border-slate-700 pt-4">
+        <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">Payments</h4>
+        <table class="min-w-full text-sm">
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+            <tr v-for="sub in user.subscriptions" :key="sub.id">
+              <td class="py-2 pr-4 text-slate-700 dark:text-slate-200">
+                {{ sub.period === 'year' ? 'Yearly' : 'Monthly' }}<span v-if="sub.is_student" class="text-xs text-violet-500"> · student</span>
+              </td>
+              <td class="py-2 pr-4 font-mono">GH₵{{ sub.amount_ghs }}</td>
+              <td class="py-2 pr-4 text-slate-500">{{ sub.status }}</td>
+              <td class="py-2 pr-4 text-slate-500">{{ formatDate(sub.starts_at) }} → {{ formatDate(sub.ends_at) }}</td>
+              <td class="py-2 text-xs font-mono">
+                <NuxtLink :to="`/subscriptions/${sub.id}`" class="text-sky-600 hover:underline">{{ sub.reference }}</NuxtLink>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
@@ -147,7 +201,7 @@
           <PhoneIcon class="h-4 w-4 text-sky-500" />
           <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Emergency Contacts</h3>
           <span class="text-xs text-slate-500 bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded-full font-medium">
-            {{ contacts.length }} / 5
+            {{ contacts.length }} / {{ contactLimit }}
           </span>
         </div>
       </div>
@@ -233,6 +287,7 @@
 import { ArrowLeftIcon, EnvelopeIcon, PhoneIcon, CheckCircleIcon, BellAlertIcon, TrashIcon, ChatBubbleLeftRightIcon } from '@heroicons/vue/24/outline'
 import DataTable from '~/components/admin/DataTable.vue'
 import SendMessageModal from '~/components/admin/SendMessageModal.vue'
+import PlanBadge from '~/components/admin/PlanBadge.vue'
 import { useAuthStore } from '~/stores/auth'
 import { storeToRefs } from 'pinia'
 import { useUsersStore } from '~/stores/users'
@@ -268,6 +323,30 @@ const approvedContactsCount = computed(() =>
 
 const statusUpdating = ref(false)
 
+// Free 2 contacts, Pro/Pioneer 5.
+const contactLimit = computed(() => (user.value?.plan === 'free' ? 2 : 5))
+
+const planUpdating = ref(false)
+const togglePioneer = async (on: boolean) => {
+  const message = on
+    ? 'Make this user a Pioneer? They get everything in Pro, for good, without paying.'
+    : 'Remove Pioneer? They go back to Free (or to Pro, if they have paid time left).'
+  if (!confirm(message)) {
+    await usersStore.fetchUser(userId) // put the checkbox back
+    return
+  }
+  planUpdating.value = true
+  try {
+    await usersStore.setPioneer(userId, on)
+    useToast().add({ title: on ? 'Now a Pioneer' : 'Pioneer removed', color: 'success' })
+  } catch (err) {
+    console.error('Failed to change Pioneer:', err)
+    useToast().add({ title: 'Action failed', description: 'Could not change the plan. Please try again.', color: 'error' })
+  } finally {
+    planUpdating.value = false
+  }
+}
+
 const accountStatusLabel = computed(() => {
   if (user.value?.deletion_requested_at) return 'Pending Deletion'
   return user.value?.is_active ? 'Active' : 'Deactivated'
@@ -300,8 +379,8 @@ const runStatusAction = async (action: string, confirmMessage: string) => {
 
 const coverageColor = computed(() => {
   const c = approvedContactsCount.value
-  if (c >= 5) return 'text-emerald-600 dark:text-emerald-400'
-  if (c >= 3) return 'text-amber-500 dark:text-amber-400'
+  if (c >= contactLimit.value) return 'text-emerald-600 dark:text-emerald-400'
+  if (c >= 1) return 'text-amber-500 dark:text-amber-400'
   return 'text-red-500 dark:text-red-400'
 })
 
