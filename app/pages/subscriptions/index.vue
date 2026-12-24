@@ -3,7 +3,8 @@
     <div>
       <h1 class="text-xl font-bold text-slate-900 dark:text-white">Subscriptions</h1>
       <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-        Every Pro payment through Paystack — paid, waiting, failed, refunded — and student discount codes.
+        Every Pro payment through Paystack — paid, waiting, failed, refunded — student discount codes,
+        and the prices and benefits the app and website show.
         Click a payment for its details, Paystack’s messages and refunds. Pioneers are set on each user’s page.
       </p>
     </div>
@@ -146,26 +147,96 @@
       <Pager :page="payments.page" :pages="payments.total_pages" :loading="loading" @go="loadPayments" />
     </div>
 
+    <!-- Prices & benefits -->
+    <div v-else-if="tab === 'plans'" class="space-y-4">
+      <div v-if="!plan" class="text-sm text-slate-400">Loading…</div>
+      <template v-else>
+        <p v-if="!plan.can_edit" class="text-sm text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/10 rounded-xl px-4 py-3">
+          Only the super admin can change prices and benefits. You can see them here.
+        </p>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm ring-1 ring-slate-200/60 dark:ring-slate-700/60 p-5">
+            <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-1">Prices (GH₵)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+              Shown on the website’s Pro page and in the app, and charged at checkout. A change applies to new payments only.
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+              <label v-for="f in priceFields" :key="f.key" class="text-xs font-medium text-slate-500">
+                {{ f.label }}
+                <input v-model.number="planForm[f.key]" type="number" min="1" step="0.01" :disabled="!plan.can_edit" :class="[inputClass, 'mt-1']" />
+              </label>
+            </div>
+            <label class="block mt-3 text-xs font-medium text-slate-500">
+              Student note (shown under the student prices)
+              <input v-model="planForm.student_note" maxlength="255" :disabled="!plan.can_edit" :class="[inputClass, 'mt-1']" />
+            </label>
+            <h3 class="text-sm font-semibold text-slate-900 dark:text-white mt-5 mb-1">Trusted contacts</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+              How many contacts each plan can add (and alert, per emergency type).
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="text-xs font-medium text-slate-500">Free
+                <input v-model.number="planForm.free_contacts" type="number" min="1" max="20" :disabled="!plan.can_edit" :class="[inputClass, 'mt-1']" />
+              </label>
+              <label class="text-xs font-medium text-slate-500">Pro
+                <input v-model.number="planForm.pro_contacts" type="number" min="1" max="20" :disabled="!plan.can_edit" :class="[inputClass, 'mt-1']" />
+              </label>
+            </div>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm ring-1 ring-slate-200/60 dark:ring-slate-700/60 p-5">
+            <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-1">Benefits</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+              One per line, up to 12, as the app and website list them. Keep the contact numbers in step with the limits.
+            </p>
+            <label class="block text-xs font-medium text-slate-500">Free plan
+              <textarea v-model="planForm.free_benefits" rows="6" :disabled="!plan.can_edit" :class="[inputClass, 'mt-1']" />
+            </label>
+            <label class="block mt-3 text-xs font-medium text-slate-500">Pro plan
+              <textarea v-model="planForm.pro_benefits" rows="6" :disabled="!plan.can_edit" :class="[inputClass, 'mt-1']" />
+            </label>
+          </div>
+        </div>
+        <div v-if="plan.can_edit" class="flex items-center gap-3">
+          <button
+            :disabled="savingPlan"
+            class="px-4 py-2 rounded-xl text-sm font-medium bg-sky-500 hover:bg-sky-600 text-white shadow-sm disabled:opacity-50"
+            @click="savePlan"
+          >
+            Save prices and benefits
+          </button>
+          <span v-if="plan.updated_at" class="text-xs text-slate-400">
+            Last changed {{ dateTime(plan.updated_at) }}{{ plan.updated_by ? ` by ${plan.updated_by}` : '' }}
+          </span>
+        </div>
+      </template>
+    </div>
+
     <!-- Student codes -->
     <div v-else class="space-y-4">
       <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm ring-1 ring-slate-200/60 dark:ring-slate-700/60 p-5">
-        <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-1">New student code</h3>
+        <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-1">{{ editing ? `Edit ${editing.code}` : 'New student code' }}</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
-          Unlocks the student price (GH₵17 a month or GH₵150 a year) on the website’s Pro page.
-          Leave the code empty to have one made up.
+          Unlocks the student price ({{ studentPrices }}) in the app and on the website.
+          Give it its own prices to override that for this code only. Leave the code empty to have one made up.
         </p>
-        <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <input v-model="newCode.code" placeholder="Code (optional)" :class="inputClass" />
-          <input v-model="newCode.note" placeholder="Note, e.g. UG Legon SRC" :class="[inputClass, 'sm:col-span-2']" />
+          <input v-model="newCode.note" placeholder="Note, e.g. UG Legon SRC" :class="[inputClass, 'sm:col-span-3']" />
           <input v-model.number="newCode.max_uses" type="number" min="1" placeholder="Max uses (optional)" :class="inputClass" />
           <input v-model="newCode.expires_at" type="date" :class="inputClass" title="Expires (optional)" />
+          <input v-model.number="newCode.month_ghs" type="number" min="1" step="0.01" placeholder="Own monthly GH₵ (optional)" :class="inputClass" />
+          <input v-model.number="newCode.year_ghs" type="number" min="1" step="0.01" placeholder="Own yearly GH₵ (optional)" :class="inputClass" />
         </div>
         <button
           :disabled="creating"
           class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-sky-500 hover:bg-sky-600 text-white shadow-sm disabled:opacity-50"
-          @click="createCode"
+          @click="saveCode"
         >
-          <PlusIcon class="h-4 w-4" /> Create code
+          <template v-if="editing">Save changes</template>
+          <template v-else><PlusIcon class="h-4 w-4" /> Create code</template>
+        </button>
+        <button v-if="editing" class="mt-4 ml-2 px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-700" @click="resetCode">
+          Cancel
         </button>
       </div>
 
@@ -179,6 +250,16 @@
           </template>
           <template #cell-expires_at="{ row }">
             {{ row.expires_at ? date(row.expires_at) : 'Never' }}
+          </template>
+          <template #cell-prices="{ row }">
+            <span v-if="row.month_price || row.year_price" class="font-mono text-xs">
+              {{ row.month_price ? ghs(row.month_price) : 'student' }} / {{ row.year_price ? ghs(row.year_price) : 'student' }}
+            </span>
+            <span v-else class="text-xs text-slate-400">Student prices</span>
+          </template>
+          <template #cell-actions="{ row }">
+            <button class="text-xs font-medium text-sky-600 hover:underline mr-3" @click.stop="editCode(row)">Edit</button>
+            <button class="text-xs font-medium text-red-600 hover:underline" @click.stop="deleteCode(row)">Delete</button>
           </template>
           <template #cell-is_active="{ row }">
             <button
@@ -199,7 +280,7 @@
 </template>
 
 <script setup lang="ts">
-import { h, reactive, ref, watch, onMounted, defineComponent } from 'vue'
+import { h, computed, reactive, ref, watch, onMounted, defineComponent } from 'vue'
 import { PlusIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/vue/24/outline'
 import DataTable from '~/components/admin/DataTable.vue'
 
@@ -210,8 +291,9 @@ const { $api } = useNuxtApp()
 const tabs = [
   { key: 'payments', label: 'Payments' },
   { key: 'codes', label: 'Student codes' },
+  { key: 'plans', label: 'Prices & benefits' },
 ] as const
-const tab = ref<'payments' | 'codes'>('payments')
+const tab = ref<'payments' | 'codes' | 'plans'>('payments')
 const loading = ref(false)
 
 const selectClass = 'py-2 px-3 text-sm bg-slate-50 dark:bg-slate-700/60 border border-slate-200/80 dark:border-slate-600/60 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-400'
@@ -261,17 +343,23 @@ const loadPayments = async (page = 1) => {
 
 // ── Student codes ─────────────────────────────────────────────────────────
 const codes = ref<any>({ results: [], count: 0, page: 1, total_pages: 1 })
-const newCode = reactive<{ code: string, note: string, max_uses: number | null, expires_at: string }>(
-  { code: '', note: '', max_uses: null, expires_at: '' })
+type CodeForm = { code: string, note: string, max_uses: number | null, expires_at: string,
+  month_ghs: number | null, year_ghs: number | null }
+const blankCode = (): CodeForm => ({ code: '', note: '', max_uses: null, expires_at: '', month_ghs: null, year_ghs: null })
+const newCode = reactive<CodeForm>(blankCode())
+const editing = ref<any>(null)
 const creating = ref(false)
+const pesewas = (ghsValue: number | null | '') => (ghsValue ? Math.round(Number(ghsValue) * 100) : null)
 
 const codeColumns = [
   { key: 'code', label: 'Code' },
   { key: 'note', label: 'Note', format: (v: string) => v || '—' },
   { key: 'uses', label: 'Used' },
   { key: 'expires_at', label: 'Expires' },
+  { key: 'prices', label: 'Prices (month / year)' },
   { key: 'created_by', label: 'Made by', format: (v: string) => v || '—' },
   { key: 'is_active', label: 'Status' },
+  { key: 'actions', label: '' },
 ]
 
 const loadCodes = async (page = 1) => {
@@ -287,25 +375,127 @@ const loadCodes = async (page = 1) => {
   }
 }
 
-const createCode = async () => {
+const resetCode = () => {
+  editing.value = null
+  Object.assign(newCode, blankCode())
+}
+
+const editCode = (row: any) => {
+  editing.value = row
+  Object.assign(newCode, {
+    code: row.code,
+    note: row.note || '',
+    max_uses: row.max_uses,
+    expires_at: row.expires_at ? new Date(row.expires_at).toISOString().slice(0, 10) : '',
+    month_ghs: row.month_price ? row.month_price / 100 : null,
+    year_ghs: row.year_price ? row.year_price / 100 : null,
+  })
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const saveCode = async () => {
   creating.value = true
+  const body = {
+    code: newCode.code.trim() || undefined,
+    note: newCode.note.trim(),
+    max_uses: newCode.max_uses || null,
+    // End of the chosen day, local time.
+    expires_at: newCode.expires_at ? new Date(`${newCode.expires_at}T23:59:59`).toISOString() : null,
+    month_price: pesewas(newCode.month_ghs),
+    year_price: pesewas(newCode.year_ghs),
+  }
   try {
-    const response = await $api.discountCodesCreate({
-      code: newCode.code.trim() || undefined,
-      note: newCode.note.trim(),
-      max_uses: newCode.max_uses || null,
-      // End of the chosen day, local time.
-      expires_at: newCode.expires_at ? new Date(`${newCode.expires_at}T23:59:59`).toISOString() : null,
-    })
-    useToast().add({ title: `Code ${response.data.code} created`, color: 'success' })
-    Object.assign(newCode, { code: '', note: '', max_uses: null, expires_at: '' })
-    await loadCodes(1)
+    const response = editing.value
+      ? await $api.discountCodesUpdate(editing.value.id, body)
+      : await $api.discountCodesCreate(body)
+    useToast().add({ title: `Code ${response.data.code} ${editing.value ? 'saved' : 'created'}`, color: 'success' })
+    resetCode()
+    await loadCodes(codes.value.page || 1)
   } catch (err: any) {
     const detail = err?.response?.data
-    const message = detail?.code?.[0] || detail?.error || 'Could not create the code.'
-    useToast().add({ title: 'Code not created', description: message, color: 'error' })
+    const message = detail?.code?.[0] || detail?.month_price?.[0] || detail?.year_price?.[0]
+      || detail?.error || 'Could not save the code.'
+    useToast().add({ title: 'Code not saved', description: message, color: 'error' })
   } finally {
     creating.value = false
+  }
+}
+
+const deleteCode = async (row: any) => {
+  const used = row.uses ? ` It was used for ${row.uses} payment(s); those payments are kept.` : ''
+  if (!confirm(`Delete ${row.code}? Nobody will be able to use it again.${used}\n\nTo stop it for now instead, switch it off.`)) return
+  try {
+    await $api.discountCodesDelete(row.id)
+    if (editing.value?.id === row.id) resetCode()
+    useToast().add({ title: `Code ${row.code} deleted`, color: 'success' })
+    await loadCodes(codes.value.page || 1)
+  } catch (err) {
+    console.error('Failed to delete the code:', err)
+    useToast().add({ title: 'Could not delete the code', color: 'error' })
+  }
+}
+
+// ── Prices & benefits ─────────────────────────────────────────────────────
+const plan = ref<any>(null)
+const planForm = reactive<Record<string, any>>({})
+const savingPlan = ref(false)
+const priceFields = [
+  { key: 'month_ghs', label: 'Monthly' },
+  { key: 'year_ghs', label: 'Yearly' },
+  { key: 'student_month_ghs', label: 'Student monthly' },
+  { key: 'student_year_ghs', label: 'Student yearly' },
+]
+const studentPrices = computed(() => (plan.value
+  ? `${ghs(plan.value.student_month_price)} a month or ${ghs(plan.value.student_year_price)} a year`
+  : 'set under Prices & benefits'))
+
+const fillPlan = (data: any) => {
+  plan.value = data
+  Object.assign(planForm, {
+    month_ghs: data.month_price / 100,
+    year_ghs: data.year_price / 100,
+    student_month_ghs: data.student_month_price / 100,
+    student_year_ghs: data.student_year_price / 100,
+    free_contacts: data.free_contacts,
+    pro_contacts: data.pro_contacts,
+    student_note: data.student_note,
+    free_benefits: (data.free_benefits || []).join('\n'),
+    pro_benefits: (data.pro_benefits || []).join('\n'),
+  })
+}
+
+const loadPlan = async () => {
+  try {
+    fillPlan((await $api.planSettings()).data)
+  } catch (err) {
+    console.error('Failed to load plan settings:', err)
+    useToast().add({ title: 'Could not load prices and benefits', color: 'error' })
+  }
+}
+
+const savePlan = async () => {
+  const lines = (text: string) => String(text || '').split('\n').map(l => l.trim()).filter(Boolean)
+  savingPlan.value = true
+  try {
+    const response = await $api.planSettingsUpdate({
+      month_price: pesewas(planForm.month_ghs),
+      year_price: pesewas(planForm.year_ghs),
+      student_month_price: pesewas(planForm.student_month_ghs),
+      student_year_price: pesewas(planForm.student_year_ghs),
+      free_contacts: planForm.free_contacts,
+      pro_contacts: planForm.pro_contacts,
+      student_note: planForm.student_note,
+      free_benefits: lines(planForm.free_benefits),
+      pro_benefits: lines(planForm.pro_benefits),
+    })
+    fillPlan(response.data)
+    useToast().add({ title: 'Prices and benefits saved', description: 'The app and website show them now.', color: 'success' })
+  } catch (err: any) {
+    const detail = err?.response?.data || {}
+    const first = Object.values(detail).flat()[0]
+    useToast().add({ title: 'Not saved', description: String(first || 'Could not save.'), color: 'error' })
+  } finally {
+    savingPlan.value = false
   }
 }
 
@@ -319,7 +509,11 @@ const toggleCode = async (row: any) => {
   }
 }
 
-watch(tab, (t) => (t === 'codes' ? loadCodes(1) : loadPayments(1)))
+watch(tab, (t) => {
+  if (t === 'codes') { loadCodes(1); if (!plan.value) loadPlan() }
+  else if (t === 'plans') loadPlan()
+  else loadPayments(1)
+})
 onMounted(() => loadPayments(1))
 
 // Prev / next for a DRF page (main_admin/pagination.py: page, total_pages).
