@@ -22,10 +22,10 @@
       <button
         :disabled="checking || !pay"
         class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-white dark:bg-slate-800 ring-1 ring-slate-200 dark:ring-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 disabled:opacity-50"
-        title="Ask Paystack now how this payment (and any refund) stands"
+        :title="`Ask ${provider} now how this payment (and any refund) stands`"
         @click="check"
       >
-        <ArrowPathIcon :class="['h-4 w-4', checking && 'animate-spin']" /> Check with Paystack
+        <ArrowPathIcon :class="['h-4 w-4', checking && 'animate-spin']" /> Check with {{ provider }}
       </button>
     </div>
 
@@ -81,12 +81,15 @@
               <span v-if="pay.user_plan === 'pro'" class="text-slate-500 text-xs ml-1">until {{ date(pay.user_pro_until) }}</span>
             </Row>
           </dl>
-          <h3 :class="[cardTitle, 'mt-5']">Paystack details</h3>
+          <h3 :class="[cardTitle, 'mt-5']">{{ provider }} details</h3>
           <dl class="space-y-2 text-sm">
             <Row v-for="(value, key) in shownDetails" :key="key" :label="detailLabel(String(key))">
               <span class="break-all">{{ value }}</span>
             </Row>
-            <Row label="Transaction ID"><span class="font-mono">{{ pay.paystack_id || '—' }}</span></Row>
+            <Row v-if="pay.store" label="Product"><span class="font-mono">{{ pay.store_product_id }}</span></Row>
+            <Row :label="pay.store ? 'Order ID' : 'Transaction ID'">
+              <span class="font-mono break-all">{{ (pay.store ? pay.store_order_id : pay.paystack_id) || '—' }}</span>
+            </Row>
           </dl>
         </div>
 
@@ -117,8 +120,13 @@
       <div :class="card">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 :class="cardTitle" class="!mb-0">Refunds</h3>
-          <span v-if="pay.status === 'paid'" class="text-xs text-slate-500">Can still refund {{ ghs(pay.refundable) }}</span>
+          <span v-if="pay.status === 'paid' && !pay.store" class="text-xs text-slate-500">Can still refund {{ ghs(pay.refundable) }}</span>
         </div>
+        <p v-if="pay.store" class="text-sm text-slate-500 dark:text-slate-400 mb-3">
+          Bought in the app through {{ provider }}. Refunds are made by {{ provider }}: the customer asks
+          {{ pay.store === 'app_store' ? 'Apple (reportaproblem.apple.com)' : 'Google (Play Store › Payments, or play.google.com/store/account)' }}.
+          When a refund goes through, the Pro time is taken back here by itself.
+        </p>
 
         <table v-if="pay.refunds?.length" class="min-w-full text-sm mb-4">
           <thead>
@@ -206,6 +214,9 @@ import PlanBadge from '~/components/admin/PlanBadge.vue'
 
 definePageMeta({ layout: 'admin' })
 
+// Paystack, or the store the app bought it through.
+const provider = computed(() => ({ google_play: 'Google Play', app_store: 'the App Store' } as Record<string, string>)[pay.value?.store] || 'Paystack')
+
 const { $api } = useNuxtApp()
 const route = useRoute()
 const id = String(route.params.id)
@@ -240,7 +251,8 @@ const DETAIL_LABELS: Record<string, string> = {
 }
 const detailLabel = (key: string) => DETAIL_LABELS[key] ?? key
 const shownDetails = computed(() => {
-  const { steps, ...rest } = pay.value?.details || {}
+  // purchase_token: Google's long purchase token, kept for checks only.
+  const { steps, purchase_token, ...rest } = pay.value?.details || {}
   return rest
 })
 

@@ -86,6 +86,8 @@
           <option value="card">Card</option>
           <option value="apple_pay">Apple Pay</option>
           <option value="bank_transfer">Bank transfer</option>
+          <option value="google_play">Google Play (in the app)</option>
+          <option value="app_store">App Store (in the app)</option>
         </select>
         <select v-model="filters.platform" :class="selectClass" @change="loadPayments(1)">
           <option value="">App and website</option>
@@ -151,6 +153,16 @@
     <div v-else-if="tab === 'plans'" class="space-y-4">
       <div v-if="!plan" class="text-sm text-slate-400">Loading…</div>
       <template v-else>
+        <div v-if="plan.stores" class="text-sm bg-white dark:bg-slate-800 rounded-2xl ring-1 ring-slate-200/60 dark:ring-slate-700/60 px-4 py-3 flex flex-wrap gap-4">
+          <span class="font-semibold text-slate-700 dark:text-slate-200">Buying in the apps:</span>
+          <span :class="plan.stores.google_play ? 'text-emerald-600' : 'text-amber-600'">
+            Google Play {{ plan.stores.google_play ? 'connected' : 'not set up (GOOGLE_PLAY_SERVICE_ACCOUNT)' }}
+          </span>
+          <span :class="plan.stores.app_store ? 'text-emerald-600' : 'text-amber-600'">
+            App Store {{ plan.stores.app_store ? 'connected' : 'not set up (APPLE_IAP_* keys)' }}
+          </span>
+          <span class="text-slate-500">Switched on for: {{ (plan.stores.platforms || []).join(', ') || 'none' }}</span>
+        </div>
         <p v-if="!plan.can_edit" class="text-sm text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/10 rounded-xl px-4 py-3">
           Only the super admin can change prices and benefits. You can see them here.
         </p>
@@ -158,7 +170,9 @@
           <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm ring-1 ring-slate-200/60 dark:ring-slate-700/60 p-5">
             <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-1">Prices (GH₵)</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
-              Shown on the website’s Pro page and in the app, and charged at checkout. A change applies to new payments only.
+              Charged on the website (Paystack) and shown there. A change applies to new payments only.
+              In-app prices are set in Google Play Console and App Store Connect (products pro_month, pro_year,
+              pro_month_student, pro_year_student) — keep them in step by hand.
             </p>
             <div class="grid grid-cols-2 gap-3">
               <label v-for="f in priceFields" :key="f.key" class="text-xs font-medium text-slate-500">
