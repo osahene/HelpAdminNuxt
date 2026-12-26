@@ -241,7 +241,25 @@
               placeholder="Write your message here. Use {name} to personalise."
               class="block w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-700/60 border border-slate-200/80 dark:border-slate-600/60 rounded-xl text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-400 resize-none"
             />
-            <p class="text-[11px] text-slate-400 mt-1.5">Use <code class="bg-slate-100 dark:bg-slate-700 px-1 rounded">{'{name}'}</code> to insert the recipient's name.</p>
+            <p class="text-[11px] text-slate-400 mt-1.5">
+              Use <code class="bg-slate-100 dark:bg-slate-700 px-1 rounded">{'{name}'}</code> to insert the recipient's name,
+              and <code class="bg-slate-100 dark:bg-slate-700 px-1 rounded">{'{pro_link}'}</code> for the website’s Pro page
+              (helpoohelp.com/pro — SMS and email only; the app stores don’t allow it in-app or by push).
+            </p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button
+                v-for="t in proTemplates"
+                :key="t.label"
+                type="button"
+                class="text-xs font-medium px-3 py-1.5 rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-500/10"
+                @click="useTemplate(t)"
+              >
+                ✨ {{ t.label }}
+              </button>
+            </div>
+            <p v-if="proLinkBlocked" class="text-[11px] text-red-600 mt-1.5">
+              The Pro link can only go by SMS or email. Untick In-app and Push for this message.
+            </p>
           </div>
         </div>
       </div>
@@ -369,7 +387,7 @@ import {
   ArrowLeftIcon, UsersIcon, ArrowPathIcon, EnvelopeIcon,
   DevicePhoneMobileIcon, PaperAirplaneIcon, UserGroupIcon,
   ExclamationTriangleIcon, UserPlusIcon, XMarkIcon, IdentificationIcon,
-  PhotoIcon, BellIcon, BellAlertIcon
+  PhotoIcon, BellIcon, BellAlertIcon, SparklesIcon, ClockIcon, ArrowUturnLeftIcon
 } from '@heroicons/vue/24/outline'
 
 definePageMeta({ layout: 'admin' })
@@ -506,13 +524,41 @@ const showAllRecipients = ref(false)
 const sending = ref(false)
 
 const charCount = computed(() => form.body.length)
-const canSend = computed(() => form.name && form.body && form.channels.length > 0)
+// {pro_link} may only go by SMS/email (store rules for the apps).
+const proLinkBlocked = computed(() => form.body.includes('{pro_link}')
+  && form.channels.some(c => c === 'in_app' || c === 'push'))
+const canSend = computed(() => form.name && form.body && form.channels.length > 0 && !proLinkBlocked.value)
+
+// Ready-made Pro messages: audience, SMS only, and the text.
+const proTemplates = [
+  {
+    label: 'Pro offer (Free users)', audience: 'free_users', name: 'Pro offer',
+    body: 'Hi {name}, stay safer on every trip with Help OO Help Pro: start a journey with a duress PIN, daily check-in and more trusted contacts. Pay with Mobile Money at {pro_link}',
+  },
+  {
+    label: 'Pro ending soon', audience: 'pro_ending', name: 'Pro ending reminder',
+    body: 'Hi {name}, your Help OO Help Pro ends soon. Renew with Mobile Money at {pro_link} to keep Safety Companion on.',
+  },
+  {
+    label: 'Come back to Pro', audience: 'pro_lapsed', name: 'Win back Pro',
+    body: 'Hi {name}, we miss you on Help OO Help Pro. Get journeys, daily check-in and all your contacts back at {pro_link}',
+  },
+]
+const useTemplate = (t: { audience: string, name: string, body: string }) => {
+  form.recipientType = t.audience
+  form.channels = ['sms']
+  if (!form.name) form.name = t.name
+  form.body = t.body
+}
 
 const recipientOptions = [
   { value: 'all_users', label: 'All Users', description: 'Every registered app user', icon: UsersIcon },
   { value: 'low_contacts', label: 'Low Coverage', description: 'Users with fewer than 5 contacts', icon: ExclamationTriangleIcon },
   { value: 'non_user_contacts', label: 'Unregistered Contacts', description: 'Contacts who haven\'t signed up', icon: UserPlusIcon },
   { value: 'all_contacts', label: 'All Contacts', description: 'Every user and every saved contact, deduped by phone number', icon: IdentificationIcon },
+  { value: 'free_users', label: 'Free Users', description: 'Not Pro and not Pioneers — for a Pro offer', icon: SparklesIcon },
+  { value: 'pro_ending', label: 'Pro Ending Soon', description: 'Pro ends in the next 7 days', icon: ClockIcon },
+  { value: 'pro_lapsed', label: 'Pro Ended', description: 'Were Pro, now back on Free', icon: ArrowUturnLeftIcon },
   { value: 'custom', label: 'Custom Filter', description: 'Define your own audience', icon: UserGroupIcon },
 ]
 
