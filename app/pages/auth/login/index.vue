@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="mb-7">
-      <h1 class="text-xl font-bold text-white">{{ challenge ? 'Check your email' : 'Welcome back' }}</h1>
+      <h1 class="text-xl font-bold text-white">{{ challenge ? (usesApp ? 'Enter your app code' : 'Check your email') : 'Welcome back' }}</h1>
       <p class="text-sm text-slate-400 mt-1">{{ challenge ? codeMessage : 'Sign in to your admin account' }}</p>
     </div>
 
@@ -11,21 +11,24 @@
       {{ error }}
     </div>
 
-    <!-- Step 2: the code emailed after the password -->
+    <!-- Step 2: the authenticator-app code, or the code emailed after the password -->
     <form v-if="challenge" @submit.prevent="handleCode" class="space-y-4">
       <div>
-        <label class="auth-label">6-digit code</label>
+        <label class="auth-label">{{ usesApp ? 'Code from your authenticator app' : '6-digit code' }}</label>
         <input
           v-model="code"
-          inputmode="numeric"
+          :inputmode="usesApp ? 'text' : 'numeric'"
           autocomplete="one-time-code"
-          maxlength="6"
+          :maxlength="usesApp ? 9 : 6"
           required
           placeholder="123456"
           class="auth-input text-center tracking-[0.5em] text-lg"
         />
+        <p v-if="usesApp" class="text-xs text-slate-500 mt-2">
+          Lost your phone? Enter one of your recovery codes instead (like K7QM-2XRD).
+        </p>
       </div>
-      <button type="submit" class="auth-btn mt-2" :disabled="loading || code.length !== 6">
+      <button type="submit" class="auth-btn mt-2" :disabled="loading || !codeReady">
         {{ loading ? 'Checking…' : 'Sign In' }}
       </button>
       <button type="button" @click="startOver" class="w-full text-sm text-slate-400 hover:text-white transition-colors">
@@ -144,6 +147,14 @@ const error = ref('')
 const challenge = ref('')
 const codeMessage = ref('')
 const code = ref('')
+// 'totp' once they've set up an authenticator app (Settings), else 'email'.
+const method = ref<'email' | 'totp'>('email')
+const usesApp = computed(() => method.value === 'totp')
+// 6 digits, or a recovery code (8 letters/digits, dash optional).
+const codeReady = computed(() => {
+  const plain = code.value.replace(/[^0-9a-z]/gi, '')
+  return /^\d{6}$/.test(plain) || (usesApp.value && plain.length === 8)
+})
 
 const goToApp = () => {
   // Back to the page they asked for, or their own first page.
@@ -170,6 +181,7 @@ const startOver = () => {
   challenge.value = ''
   code.value = ''
   error.value = ''
+  method.value = 'email'
 }
 
 const handleLogin = async () => {
@@ -183,6 +195,7 @@ const handleLogin = async () => {
     })
     if (result?.code_required) {
       challenge.value = result.challenge
+      method.value = result.method === 'totp' ? 'totp' : 'email'
       codeMessage.value = result.message || 'We emailed you a 6-digit code.'
       form.password = ''
       return

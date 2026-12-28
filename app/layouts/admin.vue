@@ -71,6 +71,10 @@
               <p class="text-[11px] text-slate-500 truncate">{{ user?.email || 'admin@helpoohelp.com' }}</p>
               <p v-if="user?.role_display" class="text-[10px] text-sky-400 font-semibold uppercase tracking-wider mt-0.5">{{ user.role_display }}</p>
             </div>
+            <NuxtLink to="/security" title="Sign-in security"
+              class="text-slate-500 hover:text-sky-400 transition-colors p-1 rounded-md hover:bg-sky-500/10">
+              <ShieldCheckIcon class="h-4 w-4" />
+            </NuxtLink>
             <button @click="logout" title="Logout"
               class="text-slate-500 hover:text-red-400 transition-colors p-1 rounded-md hover:bg-red-500/10">
               <ArrowRightStartOnRectangleIcon class="h-4 w-4" />
@@ -141,7 +145,7 @@
 import { ref, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Dialog, TransitionRoot, TransitionChild } from '@headlessui/vue'
-import { ArrowRightStartOnRectangleIcon, XMarkIcon } from '@heroicons/vue/24/outline'
+import { ArrowRightStartOnRectangleIcon, ShieldCheckIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import SidebarLink from '~/components/admin/Sidebar.vue'
 import AdminHeader from '~/components/admin/Header.vue'
 import { useAuthStore } from '~/stores/auth'

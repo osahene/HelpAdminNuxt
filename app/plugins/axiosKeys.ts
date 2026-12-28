@@ -12,6 +12,11 @@ export default defineNuxtPlugin((nuxtApp) => {
     loginCode: (data: { challenge: string; code: string }) =>
       $axios.post("/trap_admin/login/verify-code/", data),
     logout: (data: any) => $axios.post("/trap_admin/logout/", data),
+    // Authenticator-app sign-in for the signed-in staff member (Sign-in security page).
+    twoFactor: () => $axios.get("/trap_admin/2fa/"),
+    twoFactorAction: (data: { action: 'setup' | 'enable' | 'recovery_codes' | 'disable';
+                              code?: string; password?: string }) =>
+      $axios.post("/trap_admin/2fa/", data),
     // No self sign-up: the super admin adds staff (Team page) and they set
     // their password from the emailed invitation.
     acceptInviteInfo: (token: string) => $axios.get("/trap_admin/accept-invite/", { params: { token } }),
@@ -23,7 +28,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     teamInvite: (data: { first_name: string; last_name: string; email: string; role: string;
                          password?: string; confirm_password?: string }) =>
       $axios.post("/trap_admin/team/", data),
-    teamUpdate: (id: string, data: { role?: string; is_active?: boolean;
+    teamUpdate: (id: string, data: { role?: string; is_active?: boolean; reset_two_factor?: boolean;
                                      password?: string; confirm_password?: string }) =>
       $axios.patch(`/trap_admin/team/${id}/`, data),
     teamResendInvite: (id: string) => $axios.post(`/trap_admin/team/${id}/resend-invite/`),

@@ -64,6 +64,10 @@
                 <span :class="['inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-full whitespace-nowrap', STATUS[member.status].badge]">
                   {{ STATUS[member.status].label }}
                 </span>
+                <span v-if="member.two_factor_enabled" title="Signs in with an authenticator app"
+                  class="ml-1.5 inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-full whitespace-nowrap text-sky-700 bg-sky-50 dark:text-sky-300 dark:bg-sky-500/10">
+                  2-step
+                </span>
               </td>
               <td class="px-5 py-3 text-xs text-slate-500">
                 {{ member.last_login_at ? new Date(member.last_login_at).toLocaleString() : 'Never' }}
@@ -84,6 +88,15 @@
                     class="text-xs font-medium text-slate-600 hover:text-slate-800 dark:text-slate-300 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors disabled:opacity-40"
                   >
                     Set password
+                  </button>
+                  <button
+                    v-if="member.two_factor_enabled"
+                    :disabled="busy === member.id"
+                    @click="resetTwoFactor(member)"
+                    title="They lost their phone and recovery codes"
+                    class="text-xs font-medium text-slate-600 hover:text-slate-800 dark:text-slate-300 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors disabled:opacity-40"
+                  >
+                    Reset 2-step
                   </button>
                   <button
                     :disabled="busy === member.id"
@@ -226,6 +239,7 @@ interface Member {
   role: 'super_admin' | 'admin' | 'moderator' | 'analyst'
   is_active: boolean
   status: 'active' | 'invited' | 'deactivated'
+  two_factor_enabled: boolean
   last_login_at: string | null
 }
 
@@ -351,6 +365,22 @@ const toggleAccess = async (member: Member) => {
     const response = await $api.teamUpdate(member.id, { is_active: !member.is_active })
     replace(response?.data || response)
     toast.add({ title: turningOff ? 'Access turned off' : 'Access turned on', color: 'success' })
+  } catch (err) {
+    toast.add({ title: 'Not changed', description: errorText(err, 'Please try again.'), color: 'error' })
+  } finally {
+    busy.value = null
+  }
+}
+
+// Lost phone and recovery codes: back to emailed codes until they set the
+// app up again (backend TeamMemberView reset_two_factor). Signs them out.
+const resetTwoFactor = async (member: Member) => {
+  if (!confirm(`Turn off ${member.name}'s authenticator app? They'll sign in with an emailed code and should set it up again.`)) return
+  busy.value = member.id
+  try {
+    const response = await $api.teamUpdate(member.id, { reset_two_factor: true })
+    replace(response?.data || response)
+    toast.add({ title: '2-step sign-in reset', description: `${member.name} signs in with an emailed code now.`, color: 'success' })
   } catch (err) {
     toast.add({ title: 'Not changed', description: errorText(err, 'Please try again.'), color: 'error' })
   } finally {
